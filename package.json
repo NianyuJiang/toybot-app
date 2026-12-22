@@ -1,0 +1,25 @@
+{
+  "name": "toybot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.4",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --target=safari15.4 --outfile=www/app.js",
+    "sync": "cap sync ios"
+  }
+}

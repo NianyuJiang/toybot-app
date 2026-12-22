@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ToyBot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span id="dot"></span><b id="conn">Looking for the robot</b>
+  <span id="batt"></span>
+</header>
+
+<main id="drive" class="page">
+  <div class="seg" id="mode"><button data-v="manual" class="on">Manual</button><button data-v="auto">Auto</button></div>
+  <div id="cam">
+    <img id="view" alt="">
+    <div id="line"></div>
+    <div id="nocam">No picture yet</div>
+    <span id="tof" class="chip">ToF --</span>
+    <span id="sees" class="chip"></span>
+  </div>
+
+  <section id="manual">
+    <button id="pick" class="big" disabled>Pick up</button>
+    <button id="force" class="link" hidden>Pick up anyway</button>
+    <div id="drop" hidden>
+      <p id="dropmsg">Drive to a box, then drop the toy in:</p>
+      <div id="cats"></div>
+      <button id="missed" class="link">It has no toy, open the gripper</button>
+    </div>
+    <div id="pads">
+      <div id="stick"><i></i></div>
+      <div id="right">
+        <button class="stop">STOP</button>
+        <div class="seg small" id="speed"><button data-v="60">Slow</button><button data-v="100">Normal</button><button data-v="150">Fast</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="auto" hidden>
+    <button id="tidy" class="big ok">Start tidying</button>
+    <p id="autohint"></p>
+    <ol id="feed"></ol>
+    <button class="stop wide">STOP</button>
+  </section>
+</main>
+
+<main id="photos" class="page" hidden>
+  <div class="seg" id="filter"><button data-v="new" class="on">To check</button><button data-v="done">Checked</button></div>
+  <p id="counts"></p>
+  <div id="grid"></div>
+  <p id="empty" hidden></p>
+  <div class="row">
+    <button id="send" class="btn">Send to laptop</button>
+    <button id="share" class="btn plain">Share as zip</button>
+  </div>
+</main>
+
+<main id="settings" class="page" hidden>
+  <h2>Robot Wi-Fi</h2>
+  <div class="card">
+    <p id="wifinow"></p>
+    <div id="wifisetup">
+      <p>1. In the iPhone's Settings &gt; Wi-Fi, join <b>ToyBot</b> (password <b>toybot123</b>). Then come back here.</p>
+      <p>2. Choose your home Wi-Fi. The robot can only use 2.4 GHz.</p>
+      <label>Network <select id="ssids"></select></label>
+      <label id="othernet" hidden>Name <input id="ssid" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>Password <input id="wpass" type="password" autocomplete="off"></label>
+      <div class="row"><button id="join" class="btn">Connect the robot</button><button id="rescan" class="btn plain">Search again</button></div>
+    </div>
+    <p id="joinmsg"></p>
+    <button id="changewifi" class="link" hidden>Use another Wi-Fi</button>
+  </div>
+
+  <h2>Claude</h2>
+  <div class="card">
+    <label class="sw">Check toys in auto mode <input id="claudeOn" type="checkbox"></label>
+    <label>API key <input id="ckey" type="password" placeholder="sk-ant-..." autocomplete="off"></label>
+    <label>Model <select id="model"></select></label>
+    <label>Photos per day, at most <input id="limit" type="number" inputmode="numeric" min="0" max="2000"></label>
+    <div class="row"><button id="ctest" class="btn plain">Test Claude</button></div>
+    <p id="cmsg"></p>
+  </div>
+
+  <h2>Pick-up distance</h2>
+  <div class="card">
+    <p>The Pick up button is green when the ToF is between these two numbers (mm).</p>
+    <div class="row"><label>From <input id="near" type="number" inputmode="numeric"></label><label>to <input id="far" type="number" inputmode="numeric"></label><button id="range" class="btn plain">Save</button></div>
+    <p>If the button turns green on bare floor: put the robot on empty floor and let it learn what that looks like.</p>
+    <button id="floorcal" class="btn plain">Learn the empty floor</button>
+  </div>
+
+  <h2>Laptop</h2>
+  <div class="card">
+    <p>Start <b>toybot_laptop.py</b> on the laptop. It shows the address and the PIN.</p>
+    <label>Address <input id="laptop" placeholder="192.168.1.20" autocapitalize="off" autocorrect="off" inputmode="decimal"></label>
+    <label>PIN <input id="pin" inputmode="numeric" autocomplete="off"></label>
+  </div>
+
+  <h2>Robot log</h2>
+  <div class="card">
+    <pre id="log"></pre>
+    <form id="cmdform" class="row"><input id="cmdline" placeholder="command, e.g. net" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn plain">Send</button></form>
+    <button id="spin" class="btn plain">Take 12 training photos in one turn</button>
+  </div>
+</main>
+
+<div id="sheet" hidden>
+  <div id="sheetbar"><button id="close" class="link">Close</button><span id="when"></span><button id="del" class="link red">Delete</button></div>
+  <canvas id="edit" width="240" height="240"></canvas>
+  <p id="note"></p>
+  <div id="labels"></div>
+  <p class="hint">Draw a box around every toy with your finger. Tap a box to remove it.</p>
+  <div class="row"><div class="seg small" id="boxtype"><button data-v="toy" class="on">Toy</button><button data-v="box">Toy box</button></div>
+  <button id="suggest" class="btn plain">Ask Claude</button></div>
+  <button id="ok" class="big ok">Looks right</button>
+</div>
+
+<nav><button data-p="drive" class="on">Drive</button><button data-p="photos">Photos<i id="badge" hidden></i></button><button data-p="settings">Settings</button></nav>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

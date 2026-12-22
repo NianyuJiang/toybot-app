@@ -1,0 +1,34 @@
+# Builds ToyBot-unsigned.ipa on Codemagic. No Apple Developer account and no signing needed:
+# Sideloadly signs it with your free Apple ID when it installs the app on the iPhone.
+workflows:
+  ios-unsigned:
+    name: iPhone app, unsigned
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.4
+    scripts:
+      - name: Install packages and bundle the app
+        script: |
+          node --version
+          npm ci
+          npm run build
+          npx cap sync ios
+      - name: Build without signing
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | grep -E "error:|warning: unre|BUILD|Resolved|Compiling" | tail -60
+      - name: Pack the ipa
+        script: |
+          APP=build/dd/Build/Products/Release-iphoneos/App.app
+          test -f "$APP/App" && test -f "$APP/public/app.js"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry ToyBot-unsigned.ipa Payload
+          ls -lh ToyBot-unsigned.ipa
+    artifacts:
+      - ToyBot-unsigned.ipa
+      - build.log
