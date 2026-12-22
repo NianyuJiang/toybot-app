@@ -88,8 +88,22 @@
   <div class="card">
     <p>The Pick up button is green when the ToF is between these two numbers (mm).</p>
     <div class="row"><label>From <input id="near" type="number" inputmode="numeric"></label><label>to <input id="far" type="number" inputmode="numeric"></label><button id="range" class="btn plain">Save</button></div>
-    <p>If the button turns green on bare floor: put the robot on empty floor and let it learn what that looks like.</p>
+    <p>With the arm down, the robot drives in this far at most (mm). Make it bigger if it stops before the toy, smaller if it pushes the toy away.</p>
+    <div class="row"><label>Drive in <input id="creep" type="number" inputmode="numeric"></label><button id="creepset" class="btn plain">Save</button></div>
+    <p>For Auto: put the robot on empty floor and let it learn what that looks like.</p>
     <button id="floorcal" class="btn plain">Learn the empty floor</button>
+  </div>
+
+  <h2>Arm</h2>
+  <div class="card">
+    <p id="armold" class="red" hidden>Upload the new XiaoToyBot sketch to the XIAO to use these.</p>
+    <p>Arm while driving without a toy:</p>
+    <div class="seg" id="armmode"><button data-v="0">Limp</button><button data-v="1">Limp + lift</button><button data-v="2">Powered</button></div>
+    <p id="armtext"></p>
+    <p>Gripper tilt for picking up. Press "Arm down" first, then change the tilt and watch the fingers. They should touch the floor, not press on it.</p>
+    <div class="row"><button id="armdown" class="btn plain">Arm down</button><button id="armup" class="btn plain">Arm up</button></div>
+    <div class="row"><button id="tiltless" class="btn plain">Tilt less</button><button id="tiltmore" class="btn plain">Tilt more</button></div>
+    <p id="tiltnow"></p>
   </div>
 
   <h2>Laptop</h2>

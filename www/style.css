@@ -36,7 +36,7 @@ nav button.on{color:var(--accent)}
 .big.bad{background:var(--red)}
 .big:active,.btn:active,#cats button:active{filter:brightness(.88)}
 .link{color:var(--accent);padding:6px;font-weight:600;font-size:15px}
-.link.red{color:var(--red)}
+.link.red,p.red{color:var(--red)}
 #dropmsg{margin:0 0 6px;font-weight:600}
 #cats,#labels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #cats button,#labels button{min-height:48px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:600}

@@ -50,9 +50,8 @@ function pickState() {
   if (!S.link) return ['', 'No wheels', 'The robot board does not hear the Romi'];
   if (t <= 0) return ['bad', 'No distance', 'The ToF sensor sees nothing'];
   if (t < S.near) return ['bad', 'Too close', `${t} mm. Drive back a little`];
-  if (S.floor > 0 && t >= S.floor - 20 && !S.toy) return ['bad', 'Only floor', `${t} mm is where the bare floor is`];
   if (t > S.far) return ['bad', 'Too far', `${t} mm. Drive closer`];
-  return ['ok', 'Pick up', `${t} mm, in range`];
+  return ['ok', 'Pick up', S.toy ? `${t} mm, in range` : `${t} mm, in range. The robot sees no toy, check the picture`];
 }
 
 function big(el, cls, title, sub) {
@@ -97,7 +96,7 @@ function drawDrive() {
     const [cls, title, sub] = pickState();
     big($('pick'), cls, title, sub);
     $('pick').disabled = false;
-    $('force').hidden = cls !== 'bad' || S.tof < S.near;
+    $('force').hidden = cls !== 'bad';
   } else $('force').hidden = true;
   if (holding) {
     $('dropmsg').textContent = S.grip === 0 ? 'I don\'t feel a toy. If you see one, drive to its box and drop it in:' : 'Drive to a box, then drop the toy in:';
@@ -407,6 +406,7 @@ async function loadNetworks(again) {
   $('othernet').hidden = $('ssids').value !== '';
 }
 function drawSettings() {
+  drawArm();
   const done = S?.wifi === 'ok';
   $('wifinow').textContent = !S ? 'The robot is not connected.' : done ? `The robot is on your home Wi-Fi (${S.ip}, signal ${S.rssi} dBm).`
     : S.wifi === 'joining' ? 'The robot is joining your home Wi-Fi.' : S.wifi === 'failed' ? 'The robot could not join your home Wi-Fi.' : 'The robot is not on your home Wi-Fi yet.';
@@ -474,9 +474,19 @@ function setupSettings() {
   };
   $('range').onclick = async () => {
     const a = parseInt($('near').value, 10), b = parseInt($('far').value, 10);
-    if (!(a >= 50 && b > a && b <= 400)) { toast('Use numbers between 50 and 400, the small one first', true); return; }
+    if (!(a >= 50 && b > a && b <= 800)) { toast('Use numbers between 50 and 800, the small one first', true); return; }
     if (await send(`range ${a} ${b}`)) toast('Saved on the robot');
   };
+  $('creepset').onclick = async () => {
+    const mm = parseInt($('creep').value, 10);
+    if (!(mm >= 0 && mm <= 400)) { toast('Use a number between 0 and 400', true); return; }
+    if (await send(`creepin ${mm}`)) toast('Saved on the robot');
+  };
+  const tilt = async (by) => { if (S && !busy()) await send(`picktilt ${Math.max(-350, Math.min(300, S.tilt + by))}`); };
+  $('tiltmore').onclick = () => tilt(-50);
+  $('tiltless').onclick = () => tilt(50);
+  $('armdown').onclick = async () => { if (await send('pose ready')) toast('The arm goes down like in a pick-up'); };
+  $('armup').onclick = async () => { if (await send('release')) toast('Arm up'); };
   $('floorcal').onclick = async () => { if (await send('floorcal')) toast('The robot is learning the floor. See the log below.'); };
   $('spin').onclick = async () => { if (await send('photos 12')) { toast('The robot turns once and takes 12 photos'); show('drive'); } };
   $('cmdform').onsubmit = async (e) => { e.preventDefault(); const c = $('cmdline').value.trim(); if (c && await send(c)) $('cmdline').value = ''; };
@@ -491,10 +501,25 @@ function show(p) {
   if (p === 'photos') drawPhotos();
   if (p === 'settings') {
     drawSettings();
-    if (S) { $('near').value = S.near; $('far').value = S.far; }
+    if (S) fillRobot();
     if (!$('wifisetup').hidden) loadNetworks();
     drawLog(true);
   }
+}
+function fillRobot() { $('near').value = S.near; $('far').value = S.far; $('creep').value = S.creep ?? ''; }
+
+// The arm card shows what the robot has saved. An older XIAO sketch doesn't send these values.
+const ARM_TEXT = ['The arm has no power while you drive. It can sink slowly.', 'The arm has no power, but the robot lifts it again when it feels that it has sunk.', 'The arm is held up all the time. This uses more battery.'];
+function drawArm() {
+  if (page !== 'settings') return;
+  const known = S?.arm !== undefined, stuck = !known || busy() || S.hold;
+  $('armold').hidden = !S || known;
+  for (const id of ['tiltmore', 'tiltless', 'armdown', 'armup', 'creepset']) $(id).disabled = stuck;
+  for (const b of $('armmode').children) b.disabled = !known || busy();
+  if (!known) return;
+  setSeg('armmode', String(S.arm));
+  $('armtext').textContent = ARM_TEXT[S.arm];
+  $('tiltnow').textContent = S.tilt === 0 ? 'Now: the saved pose' : `Now: about ${Math.round(Math.abs(S.tilt) / 10)}° ${S.tilt < 0 ? 'more' : 'less'} than the saved pose`;
 }
 function drawLog(jump) {
   if (page !== 'settings') return;
@@ -509,7 +534,7 @@ function onState(st, before, restarted) {
   if (st.cats?.length && st.cats.join() !== cats.join()) { cats = st.cats; drawCats(); }
   if (first && st.wifi === 'ok' && st.ip && st.ip !== settings.ip) { settings.ip = st.ip; saveSettings(); }
   if (restarted) toast(`The robot restarted (${st.reset})`, true);
-  if (first && page === 'settings') { $('near').value = st.near; $('far').value = st.far; if (!$('wifisetup').hidden) loadNetworks(); }
+  if (first && page === 'settings') { fillRobot(); if (!$('wifisetup').hidden) loadNetworks(); }
   if (first && (st.job === 'tidy' || st.job === 'autostart')) { mode = 'auto'; setSeg('mode', 'auto'); }
   if (before?.job && !st.job && before.job === 'grab' && !st.hold) toast(/not in range/.test(lastDoing()) ? 'Not in range any more' : 'Not picked up', true);
   if (dropping && !st.job && !st.hold) dropDone();
@@ -542,6 +567,7 @@ async function start() {
   setupSettings();
   setSeg('speed', settings.speed);
   seg('speed', (v) => { settings.speed = Number(v); saveSettings(); });
+  seg('armmode', (v) => { send(`drivearm ${v}`); });
   seg('filter', (v) => { filter = v; drawPhotos(); });
   seg('mode', (v) => { if (v === 'manual' && mode === 'auto' && S) stop(); mode = v; releaseStick(); drawDrive(); drawFeed(); });
   for (const b of document.querySelectorAll('.stop')) b.onclick = stop;
