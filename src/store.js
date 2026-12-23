@@ -1,5 +1,6 @@
 // store.js -- photos and settings on the iPhone.
 //   Files app > On My iPhone > ToyBot:   photos/<id>.jpg  and  photos.json (labels, boxes, ...)
+//   logs/<day>.csv: the driving log
 //   Keychain: settings, with the robot's key and the Claude key.
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
@@ -8,6 +9,7 @@ const dir = Directory.Documents;
 export const settings = {
   key: '', ip: '', claudeKey: '', claudeOn: true, model: 'claude-opus-5-6', limit: 100, used: 0, usedDay: '',
   speed: 100, laptop: '', pin: '', lastBoot: 0, lastShot: 0, carry: null, test: '',
+  driveMax: 60, drv: 0, drvDay: '', gripW: 40, gripG: 100, horizons: [], logSent: '',
 };
 let saveFails = false;
 
@@ -27,6 +29,33 @@ export const today = () => new Date().toLocaleDateString('sv');       // 2026-12
 export function claudeLeft() {
   if (settings.usedDay !== today()) { settings.usedDay = today(); settings.used = 0; }
   return Math.max(0, settings.limit - settings.used);
+}
+
+export function driveLeft() {                       // photos while driving, still allowed today
+  if (settings.drvDay !== today()) { settings.drvDay = today(); settings.drv = 0; }
+  return Math.max(0, settings.driveMax - settings.drv);
+}
+
+// ---- driving log ----
+export async function appendLog(text) {
+  const path = `logs/${today()}.csv`;
+  try { await Filesystem.appendFile({ path, directory: dir, data: text, encoding: Encoding.UTF8 }); }
+  catch (e) {
+    try { await Filesystem.mkdir({ path: 'logs', directory: dir, recursive: true }); } catch (e2) { /* exists */ }
+    try { await Filesystem.appendFile({ path, directory: dir, data: text, encoding: Encoding.UTF8 }); } catch (e2) { console.error('log', e2); }
+  }
+}
+// The logs from the last day that was sent on: { '2026-12-23.csv': text }
+export async function newLogs() {
+  const out = {};
+  try {
+    const { files } = await Filesystem.readdir({ path: 'logs', directory: dir });
+    for (const f of files) {
+      const name = f.name || f;
+      if (name.slice(0, 10) >= settings.logSent) out[name] = (await Filesystem.readFile({ path: `logs/${name}`, directory: dir, encoding: Encoding.UTF8 })).data;
+    }
+  } catch (e) { /* no log yet */ }
+  return out;
 }
 
 // ---- photos ----

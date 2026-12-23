@@ -42,7 +42,11 @@ nav button.on{color:var(--accent)}
 #cats button,#labels button{min-height:48px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:600}
 #cats button.here,#labels button.on{border-color:var(--green);background:#e4f5eb}
 #cats button small{display:block;font-weight:500;color:var(--green);font-size:12px}
-#missed{width:100%}
+#missed,#leave,#why .link{width:100%}
+#why p{margin:0;font-weight:600;text-align:center}
+#reason{margin-top:8px}
+#score{font-weight:600;margin:12px 0 0;font-size:15px}
+#askall{margin-bottom:10px}
 #pads{display:flex;gap:16px;align-items:center;justify-content:space-between}
 #stick{position:relative;width:142px;height:142px;border-radius:50%;background:#e2e9e5;border:1px solid var(--line);touch-action:none;flex:none}
 #stick i{position:absolute;left:43px;top:43px;width:56px;height:56px;border-radius:50%;background:var(--accent);box-shadow:0 2px 6px #0003}
@@ -85,3 +89,16 @@ input,select{display:block;width:100%;min-height:42px;border:1px solid var(--lin
 #toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 40px);z-index:9;box-shadow:0 4px 14px #0004;background:#16201c;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 #toast.bad{background:var(--red)}
+#drop .link,#leave{padding:5px 0;min-height:32px}
+@media(max-height:700px){#leave{margin-top:-8px}}
+#holdmsg{margin:0;font-size:14px;color:var(--red);font-weight:600}
+#holdmsg:empty{display:none}
+#drop.ok #dropmsg{color:var(--green)}
+#drop.bad #dropmsg{color:var(--red)}
+#kind{margin-top:8px}
+#kind button{padding:6px 2px;font-size:13px;white-space:nowrap}
+#kind b{color:var(--accent)}
+#backhint,#backnote{font-size:14px;margin:8px 0 0}
+#zoom{margin:6px auto}
+#ok{position:sticky;bottom:10px;box-shadow:0 0 0 10px var(--bg)}
+.big.next{background:var(--accent)}

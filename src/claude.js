@@ -33,32 +33,51 @@ async function call(key, model, jpegB64, prompt, schema, maxTokens) {
 }
 
 // Auto mode: is the thing in front of the robot a toy, and which box does it go in?
-export async function askToy(key, model, jpegB64, cats) {
+const grip = (g) => `Its gripper opens ${g.w} mm wide and its arm lifts at most ${g.g} g.`;
+
+export async function askToy(key, model, jpegB64, cats, g) {
   const a = await call(key, model, jpegB64,
-    `${LOOK}
+    `${LOOK} ${grip(g)}
 The robot stopped because its own small model thinks there is a toy near the middle of the picture. That model is often fooled by carpet patterns, shadows and furniture. Before the robot reaches out, check it.
 - toy: true only if there really is a loose object on the floor near the middle that a child's toy box is the right place for. Furniture, feet, pets, cables, the toy boxes themselves and bare floor are false.
 - category: the box it goes in, one of: ${cats.join(', ')}. Use "others" for a toy that fits none of the rest. If toy is false, use "none".
-- confidence: 0 to 100, how sure you are about toy and category together.
+- pick: "yes" if the gripper can grasp some part of the toy and lift it, otherwise the reason: "big", "heavy" or "fragile". Judge from what the object is; a long toy with a narrow part to grasp is fine. If toy is false, use "yes".
+- confidence: 0 to 100, how sure you are about toy, category and pick together.
 - what: two to six words saying what you see.`,
     {
-      type: 'object', additionalProperties: false, required: ['toy', 'category', 'confidence', 'what'],
+      type: 'object', additionalProperties: false, required: ['toy', 'category', 'pick', 'confidence', 'what'],
       properties: {
         what: { type: 'string' },
         toy: { type: 'boolean' },
         category: { type: 'string', enum: [...cats, 'none'] },
+        pick: { type: 'string', enum: ['yes', 'big', 'heavy', 'fragile'] },
         confidence: { type: 'integer' },
       },
     }, 2000);
   const none = !a.toy || a.category === 'none';
-  return { label: none ? 'none' : a.category, conf: clamp(a.confidence, 0, 100), what: String(a.what).slice(0, 80) };
+  const leave = !none && a.pick !== 'yes';
+  return { label: none ? 'none' : leave ? 'leave' : a.category, why: leave ? a.pick : '', conf: clamp(a.confidence, 0, 100), what: String(a.what).slice(0, 80) };
 }
 
 // Photos page: suggest the category and the boxes, for you to check.
-export async function suggest(key, model, jpegB64, cats) {
-  const a = await call(key, model, jpegB64,
-    `${LOOK}
-This photo becomes training data for the robot's toy finder. List every toy lying on the floor, also small or partly hidden ones, each with a tight box around it in pixels (x and y = top left corner). Do not list furniture, or toys inside a toy box. An empty list is right when there is no toy.
+// The photo goes three times as big, so that a small toy far away has enough pixels to be noticed.
+const BIG = 3;
+async function enlarge(jpegB64) {
+  const img = new Image();
+  img.src = `data:image/jpeg;base64,${jpegB64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = 240 * BIG;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+}
+export async function suggest(key, model, jpegB64, cats, g) {
+  const a = await call(key, model, await enlarge(jpegB64),
+    `${LOOK.replace('240 x 240', `${240 * BIG} x ${240 * BIG}`)} ${grip(g)}
+This photo becomes training data for the robot's toy finder. List every toy lying on the floor, also small, far away or partly hidden ones, each with a tight box around it in pixels (x and y = top left corner). Also list every toy box (a storage bin that the toys go in, with a coloured sign on it). Do not list furniture, or toys inside a toy box or in the robot's own gripper. Look carefully along the far edge of the floor and next to furniture: a toy there is only a small coloured spot, and missing it teaches the robot that toys are floor. An empty list is right when there is none of these.
+kind: "toy", "leave" for a toy that is too big, too heavy or too fragile for this gripper, or "box" for a toy box.
 Categories: ${cats.join(', ')}. Use "others" for a toy that fits none of the rest.`,
     {
       type: 'object', additionalProperties: false, required: ['toys'],
@@ -66,8 +85,9 @@ Categories: ${cats.join(', ')}. Use "others" for a toy that fits none of the res
         toys: {
           type: 'array',
           items: {
-            type: 'object', additionalProperties: false, required: ['category', 'x', 'y', 'width', 'height'],
+            type: 'object', additionalProperties: false, required: ['kind', 'category', 'x', 'y', 'width', 'height'],
             properties: {
+              kind: { type: 'string', enum: ['toy', 'leave', 'box'] },
               category: { type: 'string', enum: cats },
               x: { type: 'integer' }, y: { type: 'integer' }, width: { type: 'integer' }, height: { type: 'integer' },
             },
@@ -76,8 +96,8 @@ Categories: ${cats.join(', ')}. Use "others" for a toy that fits none of the res
       },
     }, 4000);
   return a.toys.map((t) => {
-    const x = clamp(t.x, 0, 232), y = clamp(t.y, 0, 232);
-    return { cat: t.category, box: { t: 'toy', x, y, w: clamp(t.width, 8, 240 - x), h: clamp(t.height, 8, 240 - y) } };
+    const x = clamp(t.x / BIG, 0, 234), y = clamp(t.y / BIG, 0, 234);
+    return { cat: t.category, box: { t: ['leave', 'box'].includes(t.kind) ? t.kind : 'toy', x, y, w: clamp(t.width / BIG, 6, 240 - x), h: clamp(t.height / BIG, 6, 240 - y) } };
   });
 }
 

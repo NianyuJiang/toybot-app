@@ -26,9 +26,16 @@
     <button id="pick" class="big" disabled>Pick up</button>
     <button id="force" class="link" hidden>Pick up anyway</button>
     <div id="drop" hidden>
+      <p id="holdmsg"></p>
       <p id="dropmsg">Drive to a box, then drop the toy in:</p>
       <div id="cats"></div>
       <button id="missed" class="link">It has no toy, open the gripper</button>
+    </div>
+    <button id="leave" class="link" hidden>Don't pick this one</button>
+    <div id="why" hidden>
+      <p>Why should the robot leave it?</p>
+      <div class="row"><button class="btn plain" data-v="big">Too big</button><button class="btn plain" data-v="heavy">Too heavy</button><button class="btn plain" data-v="fragile">Fragile</button></div>
+      <button class="link">Cancel</button>
     </div>
     <div id="pads">
       <div id="stick"><i></i></div>
@@ -49,7 +56,11 @@
 
 <main id="photos" class="page" hidden>
   <div class="seg" id="filter"><button data-v="new" class="on">To check</button><button data-v="done">Checked</button></div>
+  <div class="seg small" id="kind"><button data-v="toy" class="on">Toys <b></b></button><button data-v="back">Background <b></b></button><button data-v="box">Boxes <b></b></button><button data-v="leave">Don't pick <b></b></button></div>
+  <p id="backhint" hidden>Maybe background: nobody has seen a toy in these yet. Check each one, also far away. If you can't tell, delete it.</p>
+  <p id="score"></p>
   <p id="counts"></p>
+  <button id="askall" class="btn plain" hidden>Ask Claude</button>
   <div id="grid"></div>
   <p id="empty" hidden></p>
   <div class="row">
@@ -84,6 +95,19 @@
     <p id="cmsg"></p>
   </div>
 
+  <h2>Learning from your driving</h2>
+  <div class="card">
+    <p id="aimtext"></p>
+    <button id="aimuse" class="btn plain" hidden>Let the robot use this</button>
+    <label>Photos when you stop driving, at most per day (0 = off) <input id="driveMax" type="number" inputmode="numeric" min="0" max="1000"></label>
+  </div>
+
+  <h2>Gripper</h2>
+  <div class="card">
+    <p>Claude uses this to decide if the robot can pick a toy.</p>
+    <div class="row"><label>Opens (mm) <input id="gripW" type="number" inputmode="numeric"></label><label>Lifts at most (g) <input id="gripG" type="number" inputmode="numeric"></label></div>
+  </div>
+
   <h2>Pick-up distance</h2>
   <div class="card">
     <p>The Pick up button is green when the ToF is between these two numbers (mm).</p>
@@ -92,6 +116,14 @@
     <div class="row"><label>Drive in <input id="creep" type="number" inputmode="numeric"></label><button id="creepset" class="btn plain">Save</button></div>
     <p>For Auto: put the robot on empty floor and let it learn what that looks like.</p>
     <button id="floorcal" class="btn plain">Learn the empty floor</button>
+  </div>
+
+  <h2>Drop distance</h2>
+  <div class="card">
+    <p>With a toy in the gripper, the distance to the box is green between these two numbers (mm).</p>
+    <div class="row"><label>From <input id="dnear" type="number" inputmode="numeric"></label><label>to <input id="dfar" type="number" inputmode="numeric"></label><button id="drange" class="btn plain">Save</button></div>
+    <p>Then the robot drives in this far (mm), lets go and backs up the same way.</p>
+    <div class="row"><label>Forward <input id="dfwd" type="number" inputmode="numeric"></label><button id="dfwdset" class="btn plain">Save</button></div>
   </div>
 
   <h2>Arm</h2>
@@ -123,11 +155,14 @@
 
 <div id="sheet" hidden>
   <div id="sheetbar"><button id="close" class="link">Close</button><span id="when"></span><button id="del" class="link red">Delete</button></div>
-  <canvas id="edit" width="240" height="240"></canvas>
+  <canvas id="edit" width="480" height="480"></canvas>
+  <div class="seg small" id="zoom"><button data-v="0" class="on">Whole picture</button><button data-v="1">Far left</button><button data-v="2">Far right</button></div>
+  <p id="backnote" hidden>See a toy, even a tiny one? Draw a box around it. Not sure? Delete the photo.</p>
   <p id="note"></p>
   <div id="labels"></div>
-  <p class="hint">Draw a box around every toy with your finger. Tap a box to remove it.</p>
-  <div class="row"><div class="seg small" id="boxtype"><button data-v="toy" class="on">Toy</button><button data-v="box">Toy box</button></div>
+  <div class="seg small" id="reason" hidden><button data-v="big">Too big</button><button data-v="heavy">Too heavy</button><button data-v="fragile">Fragile</button></div>
+  <p class="hint">Draw a box around every toy with your finger, also the ones in the back. Tap a box to remove it.</p>
+  <div class="row"><div class="seg small" id="boxtype"><button data-v="toy" class="on">Toy</button><button data-v="leave">Don't pick</button><button data-v="box">Toy box</button></div>
   <button id="suggest" class="btn plain">Ask Claude</button></div>
   <button id="ok" class="big ok">Looks right</button>
 </div>
